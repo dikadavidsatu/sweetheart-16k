@@ -12,14 +12,14 @@ import re
 import sys
 
 MOODS = {
-    "happy": ("yay", "wonderful"),
-    "sad": ("sorry", "hug"),
-    "tired": ("rest", "nap"),
-    "anxious": ("breathe", "steady"),
-    "angry": ("vent", "unfair"),
-    "excited": ("thrilling", "buzzing"),
-    "lonely": ("company", "together"),
-    "bored": ("game", "puzzle"),
+    "happy": ("yay", "wonderful", "delighted"),
+    "sad": ("sorry", "hug", "comfort"),
+    "tired": ("rest", "nap", "cozy"),
+    "anxious": ("breathe", "steady", "calm"),
+    "angry": ("vent", "unfair", "fuming"),
+    "excited": ("thrilling", "buzzing", "woohoo"),
+    "lonely": ("company", "together", "friend"),
+    "bored": ("game", "puzzle", "adventure"),
 }
 
 WORD = re.compile(r"[^\W_]+")
@@ -71,11 +71,19 @@ def solve(case):
             reply += " I remember " + ", ".join(recall) + "."
         return reply
 
-    reply = build(MOODS[mood][0])
-    if comp_lines:  # never repeat the companion's previous reply verbatim
-        prev = seq(comp_lines[-1])
-        if seq(reply) == prev:
-            reply = build(MOODS[mood][1])
+    # Rotate the mood word by companion turn so later turns vary their
+    # wording, falling through the variants until the reply differs from
+    # the companion's previous reply (never repeat it verbatim).
+    variants = MOODS[mood]
+    start = len(comp_lines) % len(variants)
+    reply = None
+    for k in range(len(variants)):
+        cand = build(variants[(start + k) % len(variants)])
+        if not comp_lines or seq(cand) != seq(comp_lines[-1]):
+            reply = cand
+            break
+    if reply is None:
+        reply = build(variants[start])
 
     # Remember every name the message gives, chunked to fit 100 chars.
     msg_names, seen = [], set()
